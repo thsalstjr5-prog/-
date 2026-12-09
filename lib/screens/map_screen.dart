@@ -270,9 +270,38 @@ class _MapScreenState extends State<MapScreen> {
     _loadAroundCamera();
   }
 
+  /// 첫 화면에서 뒤로가기를 눌러도 앱이 꺼지지 않게 해요.
+  /// 열린 키보드나 안내 문구만 닫고, 그 외에는 홈 버튼을 쓰라고 알려줘요.
+  void _onBack() {
+    if (FocusManager.instance.primaryFocus?.hasPrimaryFocus ?? false) {
+      FocusManager.instance.primaryFocus!.unfocus();
+      return;
+    }
+    if (_error != null) {
+      setState(() => _error = null);
+      return;
+    }
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(const SnackBar(
+        content: Text('여기가 첫 화면이에요.\n앱을 닫으려면 홈 버튼을 눌러 주세요.'),
+        duration: Duration(seconds: 3),
+      ));
+  }
+
   @override
   Widget build(BuildContext context) {
     final pad = MediaQuery.paddingOf(context);
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _onBack();
+      },
+      child: _buildBody(pad),
+    );
+  }
+
+  Widget _buildBody(EdgeInsets pad) {
     return Scaffold(
       resizeToAvoidBottomInset: false,
       body: Stack(
