@@ -6,10 +6,14 @@ import 'package:flutter_naver_map/flutter_naver_map.dart';
 
 import '../models/place.dart';
 import '../services/tour_api.dart';
+import '../services/trip_store.dart';
 import '../widgets/place_sheet.dart';
+import 'plan_screen.dart';
 
 class MapScreen extends StatefulWidget {
-  const MapScreen({super.key});
+  const MapScreen({super.key, required this.store});
+
+  final TripStore store;
 
   @override
   State<MapScreen> createState() => _MapScreenState();
@@ -28,10 +32,30 @@ class _MapScreenState extends State<MapScreen> {
   bool _movedSinceLoad = false;
   String? _error;
 
+  /// 지도 다시 그리기가 겹치지 않도록 줄 세워요.
+  Future<void> _drawing = Future.value();
+
+  /// 번호 핀 그림 (번호 → 그림). 한 번 만든 건 다시 써요.
+  final Map<int, NOverlayImage> _numberIcons = {};
+
+  TripStore get _trip => widget.store;
+
+  @override
+  void initState() {
+    super.initState();
+    _trip.addListener(_onTripChanged);
+  }
+
   @override
   void dispose() {
+    _trip.removeListener(_onTripChanged);
     _searchCtrl.dispose();
     super.dispose();
+  }
+
+  void _onTripChanged() {
+    if (mounted) setState(() {});
+    _redraw();
   }
 
   Future<void> _onMapReady(NaverMapController c) async {
@@ -91,12 +115,31 @@ class _MapScreenState extends State<MapScreen> {
     return (metersPerPx * halfDiagonal).round().clamp(500, 20000);
   }
 
-  Future<void> _redraw() async {
+  Future<void> _redraw() => _drawing = _drawing.then((_) => _draw()).catchError((Object e) {
+        debugPrint('지도 그리기 실패: $e');
+      });
+
+  Future<void> _draw() async {
     final c = _map;
-    if (c == null) return;
+    if (c == null || !mounted) return;
+    final route = _trip.selectedPlaces;
+    final routeIds = {for (final p in route) p.id};
+
+    // 번호 핀 그림을 먼저 준비해요.
+    for (var i = 1; i <= route.length; i++) {
+      if (_numberIcons.containsKey(i) || !mounted) continue;
+      _numberIcons[i] = await NOverlayImage.fromWidget(
+        widget: NumberBadge(number: i, size: 36),
+        size: const Size(36, 36),
+        context: context,
+      );
+    }
+
     await c.clearOverlays(type: NOverlayType.marker);
-    final markers = <NMarker>{};
-    for (final p in _places.values.where((p) => _types.contains(p.type))) {
+    await c.clearOverlays(type: NOverlayType.polylineOverlay);
+    final overlays = <NAddableOverlay>{};
+    for (final p in _places.values) {
+      if (!_types.contains(p.type) || routeIds.contains(p.id)) continue;
       final m = NMarker(
         id: p.id,
         position: NLatLng(p.lat, p.lng),
@@ -105,9 +148,72 @@ class _MapScreenState extends State<MapScreen> {
         isHideCollidedCaptions: true,
       );
       m.setOnTapListener((_) => _showPlace(p));
-      markers.add(m);
+      overlays.add(m);
     }
-    await c.addOverlayAll(markers);
+
+    // 고른 날의 동선: 번호 핀 + 파란 선. 맛집/관광지 끄기와 상관없이 항상 보여요.
+    for (var i = 0; i < route.length; i++) {
+      final p = route[i];
+      final m = NMarker(
+        id: 'route_${p.id}',
+        position: NLatLng(p.lat, p.lng),
+        icon: _numberIcons[i + 1],
+        anchor: const NPoint(0.5, 0.5),
+        caption: NOverlayCaption(text: p.title, textSize: 14, color: routeColor, haloColor: Colors.white),
+        isForceShowIcon: true,
+      );
+      m.setZIndex(1000 + i);
+      m.setOnTapListener((_) => _showPlace(p));
+      overlays.add(m);
+    }
+    if (route.length >= 2) {
+      overlays.add(NPolylineOverlay(
+        id: 'route_line',
+        coords: [for (final p in route) NLatLng(p.lat, p.lng)],
+        color: routeColor.withValues(alpha: 0.85),
+        width: 5,
+        lineCap: NLineCap.round,
+        lineJoin: NLineJoin.round,
+      ));
+    }
+    await c.addOverlayAll(overlays);
+  }
+
+  /// 고른 날의 장소들이 한 화면에 다 보이게 지도를 옮겨요.
+  Future<void> _showDay(int day) async {
+    _trip.selectDay(day);
+    final route = _trip.selectedPlaces;
+    final c = _map;
+    if (c == null || route.isEmpty) return;
+    if (route.length == 1) {
+      await c.updateCamera(NCameraUpdate.scrollAndZoomTo(
+          target: NLatLng(route.first.lat, route.first.lng), zoom: 14));
+    } else {
+      await c.updateCamera(NCameraUpdate.fitBounds(
+        NLatLngBounds.from([for (final p in route) NLatLng(p.lat, p.lng)]),
+        padding: const EdgeInsets.all(48),
+      ));
+    }
+    if (mounted) setState(() => _movedSinceLoad = true);
+  }
+
+  Future<void> _openPlan() async {
+    final picked = await Navigator.push<Place>(
+      context,
+      MaterialPageRoute(builder: (_) => PlanScreen(store: _trip)),
+    );
+    if (!mounted) return;
+    if (picked == null) {
+      await _showDay(_trip.selectedDay);
+      return;
+    }
+    await _map?.updateCamera(
+      NCameraUpdate.scrollAndZoomTo(target: NLatLng(picked.lat, picked.lng), zoom: 15),
+    );
+    if (mounted) {
+      setState(() => _movedSinceLoad = true);
+      _showPlace(picked);
+    }
   }
 
   void _showPlace(Place p) {
@@ -115,7 +221,7 @@ class _MapScreenState extends State<MapScreen> {
       context: context,
       showDragHandle: true,
       isScrollControlled: true,
-      builder: (_) => PlaceSheet(place: p),
+      builder: (_) => PlaceSheet(place: p, store: _trip),
     );
   }
 
@@ -177,7 +283,8 @@ class _MapScreenState extends State<MapScreen> {
               locationButtonEnable: true,
               // 지도에 기본으로 나오는 가게·건물 이름은 숨기고, 앱의 맛집·관광지만 보여줘요.
               symbolScale: 0,
-              contentPadding: EdgeInsets.only(top: pad.top + 120),
+              // 위 검색창, 아래 일정 막대에 가리지 않게.
+              contentPadding: EdgeInsets.only(top: pad.top + 120, bottom: pad.bottom + 140),
             ),
             onMapReady: _onMapReady,
             onCameraChange: (reason, animated) {
@@ -251,11 +358,17 @@ class _MapScreenState extends State<MapScreen> {
                 ),
               ),
             ),
+          Positioned(
+            left: 12,
+            right: 12,
+            bottom: pad.bottom + 12,
+            child: _TripBar(store: _trip, onDay: _showDay, onOpen: _openPlan),
+          ),
           if (_error != null)
             Positioned(
               left: 16,
               right: 16,
-              bottom: pad.bottom + 24,
+              bottom: pad.bottom + 130,
               child: Material(
                 color: Colors.black87,
                 borderRadius: BorderRadius.circular(12),
@@ -269,6 +382,60 @@ class _MapScreenState extends State<MapScreen> {
               ),
             ),
         ],
+      ),
+    );
+  }
+}
+
+/// 지도 아래 일정 막대: 날 고르기 + "일정 보기".
+class _TripBar extends StatelessWidget {
+  const _TripBar({required this.store, required this.onDay, required this.onOpen});
+
+  final TripStore store;
+  final ValueChanged<int> onDay;
+  final VoidCallback onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final days = store.days;
+    return Material(
+      elevation: 4,
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(16),
+      child: Padding(
+        padding: const EdgeInsets.all(10),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          if (store.placeCount > 0)
+            SizedBox(
+              height: 44,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                itemCount: days.length,
+                separatorBuilder: (_, _) => const SizedBox(width: 8),
+                itemBuilder: (context, i) => ChoiceChip(
+                  label: Text('${dayLabel(i)} ${days[i].length}곳'),
+                  selected: i == store.selectedDay,
+                  selectedColor: routeColor.withValues(alpha: 0.2),
+                  onSelected: (_) => onDay(i),
+                ),
+              ),
+            ),
+          if (store.placeCount > 0) const SizedBox(height: 8),
+          SizedBox(
+            width: double.infinity,
+            child: FilledButton.icon(
+              style: FilledButton.styleFrom(
+                minimumSize: const Size.fromHeight(52),
+                backgroundColor: routeColor,
+              ),
+              onPressed: onOpen,
+              icon: const Icon(Icons.format_list_numbered),
+              label: Text(store.placeCount == 0
+                  ? '여행 일정 (핀을 눌러 담아요)'
+                  : '여행 일정 보기 · ${store.placeCount}곳'),
+            ),
+          ),
+        ]),
       ),
     );
   }

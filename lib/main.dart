@@ -3,6 +3,7 @@ import 'package:flutter_naver_map/flutter_naver_map.dart';
 
 import 'config.dart';
 import 'screens/map_screen.dart';
+import 'services/trip_store.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -15,13 +16,15 @@ Future<void> main() async {
   } else {
     mapError = '네이버 지도 Client ID 가 설정되지 않았어요.';
   }
-  runApp(MomTravelApp(mapError: mapError));
+  final trip = await TripStore.load();
+  runApp(MomTravelApp(mapError: mapError, trip: trip));
 }
 
 class MomTravelApp extends StatelessWidget {
-  const MomTravelApp({super.key, this.mapError});
+  const MomTravelApp({super.key, this.mapError, required this.trip});
 
   final String? mapError;
+  final TripStore trip;
 
   @override
   Widget build(BuildContext context) {
@@ -42,7 +45,7 @@ class MomTravelApp extends StatelessWidget {
         );
       },
       home: mapError == null
-          ? const MapScreen()
+          ? MapScreen(store: trip)
           : Scaffold(body: Center(child: Padding(
               padding: const EdgeInsets.all(24),
               child: Text(mapError!, textAlign: TextAlign.center),

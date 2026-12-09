@@ -1,18 +1,21 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../models/place.dart';
+import '../services/trip_store.dart';
 
 /// 핀을 눌렀을 때 아래에서 올라오는 장소 정보.
 class PlaceSheet extends StatelessWidget {
-  const PlaceSheet({super.key, required this.place});
+  const PlaceSheet({super.key, required this.place, required this.store});
 
   final Place place;
+  final TripStore store;
 
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     return SafeArea(
-      child: Padding(
+      // 날이 많아 버튼이 길어져도 넘치지 않게 스크롤.
+      child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -42,10 +45,73 @@ class PlaceSheet extends StatelessWidget {
               const SizedBox(height: 4),
               _InfoRow(icon: Icons.call_outlined, text: place.tel),
             ],
+            const SizedBox(height: 16),
+            ListenableBuilder(
+              listenable: store,
+              builder: (context, _) => _TripButtons(place: place, store: store),
+            ),
           ],
         ),
       ),
     );
+  }
+}
+
+/// "N일째에 담기" 버튼들. 이미 담겼으면 몇째 날인지 보여주고 빼기 버튼.
+class _TripButtons extends StatelessWidget {
+  const _TripButtons({required this.place, required this.store});
+
+  final Place place;
+  final TripStore store;
+
+  static const _big = Size.fromHeight(52);
+
+  @override
+  Widget build(BuildContext context) {
+    final inDay = store.dayOf(place.id);
+    if (inDay != null) {
+      final n = store.days[inDay].indexWhere((p) => p.id == place.id) + 1;
+      return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: routeColor.withValues(alpha: 0.1),
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Text('${dayLabel(inDay)} 일정 $n번째로 담겨 있어요',
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: routeColor, fontWeight: FontWeight.bold)),
+        ),
+        const SizedBox(height: 8),
+        OutlinedButton.icon(
+          style: OutlinedButton.styleFrom(minimumSize: _big),
+          onPressed: () => store.remove(place.id),
+          icon: const Icon(Icons.remove_circle_outline),
+          label: const Text('일정에서 빼기'),
+        ),
+      ]);
+    }
+    final days = store.days;
+    // 빈 날이 끝에 있으면 "새 날" 버튼은 필요 없어요.
+    final canAddNewDay = days.last.isNotEmpty;
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      for (var i = 0; i < days.length; i++) ...[
+        FilledButton.icon(
+          style: FilledButton.styleFrom(minimumSize: _big, backgroundColor: routeColor),
+          onPressed: () => store.add(place, i),
+          icon: const Icon(Icons.add_location_alt),
+          label: Text('${dayLabel(i)}에 담기'),
+        ),
+        const SizedBox(height: 8),
+      ],
+      if (canAddNewDay)
+        OutlinedButton.icon(
+          style: OutlinedButton.styleFrom(minimumSize: _big),
+          onPressed: () => store.add(place, days.length),
+          icon: const Icon(Icons.add),
+          label: Text('새 날(${dayLabel(days.length)})에 담기'),
+        ),
+    ]);
   }
 }
 
