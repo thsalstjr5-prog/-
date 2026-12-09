@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../models/place.dart';
+import '../services/navigation.dart';
 import '../services/trip_store.dart';
 import '../theme.dart';
 
@@ -288,6 +289,7 @@ class _DayTimeline extends StatelessWidget {
             onUp: i == 0 ? null : () => store.move(day, i, -1),
             onDown: i == places.length - 1 ? null : () => store.move(day, i, 1),
             onRemove: () => store.remove(places[i].id),
+            visited: store.isVisited(places[i].id),
           ),
         if (canRemoveDay) ...[
           const SizedBox(height: 28),
@@ -342,7 +344,10 @@ class _Stop extends StatelessWidget {
     required this.onUp,
     required this.onDown,
     required this.onRemove,
+    this.visited = false,
   });
+
+  final bool visited;
 
   final int number;
   final Place place;
@@ -408,21 +413,34 @@ class _Stop extends StatelessWidget {
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(fontSize: 14, color: Palette.inkSoft)),
-                        const SizedBox(height: 2),
-                        TextButton.icon(
-                          onPressed: onRemove,
-                          style: TextButton.styleFrom(
-                            foregroundColor: Palette.inkSoft,
-                            padding: EdgeInsets.zero,
-                            minimumSize: const Size(0, 36),
-                            textStyle: Theme.of(context)
-                                .textTheme
-                                .labelLarge
-                                ?.copyWith(fontSize: 14, fontWeight: FontWeight.w600),
+                        if (visited)
+                          const Padding(
+                            padding: EdgeInsets.only(top: 4),
+                            child: Row(children: [
+                              Icon(Icons.check_circle_rounded, size: 16, color: Palette.visited),
+                              SizedBox(width: 4),
+                              Text('다녀왔어요',
+                                  style: TextStyle(
+                                      fontSize: 14,
+                                      color: Palette.visited,
+                                      fontWeight: FontWeight.w700)),
+                            ]),
                           ),
-                          icon: const Icon(Icons.close_rounded, size: 18),
-                          label: const Text('일정에서 빼기'),
-                        ),
+                        const SizedBox(height: 2),
+                        Wrap(spacing: 14, children: [
+                          _SmallAction(
+                            icon: Icons.navigation_rounded,
+                            label: '길안내',
+                            color: Palette.route,
+                            onPressed: () => startNaverNavi(place),
+                          ),
+                          _SmallAction(
+                            icon: Icons.close_rounded,
+                            label: '일정에서 빼기',
+                            color: Palette.inkSoft,
+                            onPressed: onRemove,
+                          ),
+                        ]),
                       ]),
                     ),
                     Column(mainAxisSize: MainAxisSize.min, children: [
@@ -437,6 +455,38 @@ class _Stop extends StatelessWidget {
           ),
         ),
       ]),
+    );
+  }
+}
+
+class _SmallAction extends StatelessWidget {
+  const _SmallAction({
+    required this.icon,
+    required this.label,
+    required this.color,
+    required this.onPressed,
+  });
+
+  final IconData icon;
+  final String label;
+  final Color color;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return TextButton.icon(
+      onPressed: onPressed,
+      style: TextButton.styleFrom(
+        foregroundColor: color,
+        padding: EdgeInsets.zero,
+        minimumSize: const Size(0, 40),
+        textStyle: Theme.of(context)
+            .textTheme
+            .labelLarge
+            ?.copyWith(fontSize: 15, fontWeight: FontWeight.w700),
+      ),
+      icon: Icon(icon, size: 19),
+      label: Text(label),
     );
   }
 }

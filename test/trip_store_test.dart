@@ -26,4 +26,20 @@ void main() {
     s.removeDay(1);
     expect(s.selectedDay, 0);
   });
+
+  test('다녀온 곳은 따로 남고, 다시 누르면 취소된다', () async {
+    SharedPreferences.setMockInitialValues({});
+    const p = Place(id: '9', type: PlaceType.attraction, title: '불국사', lat: 35.79, lng: 129.33);
+    final a = await TripStore.load();
+    a.add(p, 0);
+    a.toggleVisited(p);
+    a.remove('9');
+    await Future<void>.delayed(Duration.zero);
+
+    final b = await TripStore.load();
+    expect(b.isVisited('9'), isTrue);
+    expect(b.visitedPlaces.single.title, '불국사');
+    b.toggleVisited(p);
+    expect(b.isVisited('9'), isFalse);
+  });
 }

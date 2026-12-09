@@ -5,7 +5,7 @@
 ## 계획 (4단계)
 1. ✅ 네이버 지도에 맛집·관광지 핀 표시 (TourAPI)
 2. ✅ 일정과 동선: 핀을 "갈 곳"에 담고 날짜별 순서 정하기, 지도에 번호와 선으로 동선 표시. 데이터는 폰 안에만 저장
-3. 장소마다 "길안내" 버튼 → 네이버 지도 앱 내비 실행 (`nmap://navigation?dlat=..&dlng=..&dname=..&appname=com.momtravel.map`), "다녀왔어요" 누르면 다른 색 핀으로 남기기
+3. ✅ 장소마다 "길안내" 버튼 → 네이버 지도 앱 내비 실행 (`nmap://navigation?dlat=..&dlng=..&dname=..&appname=com.momtravel.map`), "다녀왔어요" 누르면 다른 색 핀으로 남기기
 4. 글씨·버튼 크게 다듬고 릴리스 서명키로 APK 만들기 (같은 키여야 지우지 않고 업데이트 가능)
 
 ## 기술 메모
@@ -16,6 +16,10 @@
 - 일정 저장: `shared_preferences` 키 `trip_v1` (JSON). 모델 `lib/models/trip.dart`, 저장 `lib/services/trip_store.dart`
 - 여행 첫날(`startDate`)을 정하면 "12월 20일 (토)", 안 정하면 "1일째"
 - 디자인: `lib/theme.dart` 의 `Palette` (하늘빛 바탕, 쪽빛 동선, 감빛 맛집, 솔빛 관광지), 제목 글꼴 고운돋움(`assets/fonts`, OFL)
+- 길안내: `lib/services/navigation.dart` (`url_launcher`). 네이버 지도 앱이 없으면 플레이스토어를 열어요. 매니페스트 `<queries>` 에 `nmap` 스킴 등록
+- 다녀온 곳: `shared_preferences` 키 `visited_v1` (일정과 따로 저장), 지도에 자줏빛(`Palette.visited`) 핀
+- 앱 아이콘: 직접 그린 캐릭터(감빛 핀 얼굴). 기존 캐릭터(뽀로로 등)는 저작권 때문에 쓰지 않음
+- 업데이트할 때마다 `pubspec.yaml` 의 `version` 뒤 숫자(+N)를 올린다
 - 첫 화면에서 뒤로가기를 눌러도 앱이 꺼지지 않음 (`PopScope`)
 - 확인: `flutter analyze`, `flutter test`
 

@@ -19,6 +19,10 @@ class Palette {
   static const persimmon = Color(0xFFE8741A);
   static const pine = Color(0xFF2E7D4F);
 
+  /// 다녀온 곳: 자줏빛
+  static const visited = Color(0xFF8A4FB0);
+  static const visitedWash = Color(0xFFF3EAF8);
+
   static const line = Color(0xFFD9E1EA);
 }
 

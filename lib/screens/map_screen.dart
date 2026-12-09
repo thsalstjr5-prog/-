@@ -140,7 +140,7 @@ class _MapScreenState extends State<MapScreen> {
     await c.clearOverlays(type: NOverlayType.polylineOverlay);
     final overlays = <NAddableOverlay>{};
     for (final p in _places.values) {
-      if (!_types.contains(p.type) || routeIds.contains(p.id)) continue;
+      if (!_types.contains(p.type) || routeIds.contains(p.id) || _trip.isVisited(p.id)) continue;
       final m = NMarker(
         id: p.id,
         position: NLatLng(p.lat, p.lng),
@@ -148,6 +148,21 @@ class _MapScreenState extends State<MapScreen> {
         caption: NOverlayCaption(text: p.title, textSize: 13, color: p.type.color),
         isHideCollidedCaptions: true,
       );
+      m.setOnTapListener((_) => _showPlace(p));
+      overlays.add(m);
+    }
+
+    // 다녀온 곳: 자줏빛 핀. 근처 목록에 없어도, 맛집/관광지를 꺼도 항상 남아요.
+    for (final p in _trip.visitedPlaces) {
+      if (routeIds.contains(p.id)) continue;
+      final m = NMarker(
+        id: 'visited_${p.id}',
+        position: NLatLng(p.lat, p.lng),
+        iconTintColor: Palette.visited,
+        caption: NOverlayCaption(text: '✓ ${p.title}', textSize: 13, color: Palette.visited),
+        isHideCollidedCaptions: true,
+      );
+      m.setZIndex(500);
       m.setOnTapListener((_) => _showPlace(p));
       overlays.add(m);
     }
@@ -160,7 +175,11 @@ class _MapScreenState extends State<MapScreen> {
         position: NLatLng(p.lat, p.lng),
         icon: _numberIcons[i + 1],
         anchor: const NPoint(0.5, 0.5),
-        caption: NOverlayCaption(text: p.title, textSize: 14, color: Palette.route, haloColor: Colors.white),
+        caption: NOverlayCaption(
+            text: _trip.isVisited(p.id) ? '✓ ${p.title}' : p.title,
+            textSize: 14,
+            color: Palette.route,
+            haloColor: Colors.white),
         isForceShowIcon: true,
       );
       m.setZIndex(1000 + i);

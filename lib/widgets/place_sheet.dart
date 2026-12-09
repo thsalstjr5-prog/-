@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../models/place.dart';
 import '../screens/plan_screen.dart' show DayTile, NumberBadge;
+import '../services/navigation.dart';
 import '../services/trip_store.dart';
 import '../theme.dart';
 
@@ -40,7 +41,14 @@ class PlaceSheet extends StatelessWidget {
             const SizedBox(height: 20),
             ListenableBuilder(
               listenable: store,
-              builder: (context, _) => _TripButtons(place: place, store: store),
+              builder: (context, _) => Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _GoButtons(place: place, store: store),
+                  const SizedBox(height: 24),
+                  _TripButtons(place: place, store: store),
+                ],
+              ),
             ),
           ],
         ),
@@ -75,6 +83,62 @@ class _Photo extends StatelessWidget {
               ),
       ),
     );
+  }
+}
+
+/// 길안내 버튼과 "다녀왔어요" 버튼.
+class _GoButtons extends StatelessWidget {
+  const _GoButtons({required this.place, required this.store});
+
+  final Place place;
+  final TripStore store;
+
+  Future<void> _navigate(BuildContext context) async {
+    final ok = await startNaverNavi(place);
+    if (ok || !context.mounted) return;
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('네이버 지도 앱이 필요해요'),
+        content: const Text('길안내는 네이버 지도 앱으로 해요.\n'
+            '설치 화면을 열어 드렸어요. 설치하고 다시 눌러 주세요.'),
+        actions: [
+          FilledButton(onPressed: () => Navigator.pop(ctx), child: const Text('알겠어요')),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final visited = store.isVisited(place.id);
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      FilledButton.icon(
+        style: FilledButton.styleFrom(minimumSize: const Size(64, 64)),
+        onPressed: () => _navigate(context),
+        icon: const Icon(Icons.navigation_rounded, size: 26),
+        label: const Text('길안내 (네이버 지도)'),
+      ),
+      const SizedBox(height: 10),
+      if (visited) ...[
+        FilledButton.icon(
+          style: FilledButton.styleFrom(backgroundColor: Palette.visited),
+          onPressed: () => store.toggleVisited(place),
+          icon: const Icon(Icons.check_circle_rounded),
+          label: const Text('다녀왔어요'),
+        ),
+        const SizedBox(height: 6),
+        const Text('지도에 자줏빛 핀으로 남아요 · 한 번 더 누르면 취소',
+            textAlign: TextAlign.center,
+            style: TextStyle(fontSize: 14, color: Palette.inkSoft)),
+      ] else
+        OutlinedButton.icon(
+          style: OutlinedButton.styleFrom(foregroundColor: Palette.visited),
+          onPressed: () => store.toggleVisited(place),
+          icon: const Icon(Icons.check_circle_outline_rounded),
+          label: const Text('다녀왔어요'),
+        ),
+    ]);
   }
 }
 
