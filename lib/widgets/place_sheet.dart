@@ -1,7 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../models/place.dart';
+import '../screens/plan_screen.dart' show DayTile, NumberBadge;
 import '../services/trip_store.dart';
+import '../theme.dart';
 
 /// 핀을 눌렀을 때 아래에서 올라오는 장소 정보.
 class PlaceSheet extends StatelessWidget {
@@ -12,7 +14,6 @@ class PlaceSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
     return SafeArea(
       // 날이 많아 버튼이 길어져도 넘치지 않게 스크롤.
       child: SingleChildScrollView(
@@ -21,31 +22,22 @@ class PlaceSheet extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            if (place.imageUrl.isNotEmpty)
-              ClipRRect(
-                borderRadius: BorderRadius.circular(12),
-                child: AspectRatio(
-                  aspectRatio: 16 / 9,
-                  child: Image.network(
-                    place.imageUrl,
-                    fit: BoxFit.cover,
-                    errorBuilder: (_, _, _) => const SizedBox.shrink(),
-                  ),
-                ),
-              ),
-            const SizedBox(height: 12),
+            _Photo(place: place),
+            const SizedBox(height: 16),
             TypeBadge(type: place.type),
-            const SizedBox(height: 6),
-            Text(place.title, style: text.headlineSmall?.copyWith(fontWeight: FontWeight.bold)),
+            const SizedBox(height: 8),
+            Text(place.title,
+                style: const TextStyle(
+                    fontFamily: titleFont, fontSize: 30, color: Palette.ink, height: 1.25)),
             if (place.address.isNotEmpty) ...[
-              const SizedBox(height: 8),
-              _InfoRow(icon: Icons.place_outlined, text: place.address),
+              const SizedBox(height: 10),
+              _InfoRow(icon: Icons.place_rounded, text: place.address),
             ],
             if (place.tel.isNotEmpty) ...[
-              const SizedBox(height: 4),
-              _InfoRow(icon: Icons.call_outlined, text: place.tel),
+              const SizedBox(height: 6),
+              _InfoRow(icon: Icons.call_rounded, text: place.tel),
             ],
-            const SizedBox(height: 16),
+            const SizedBox(height: 20),
             ListenableBuilder(
               listenable: store,
               builder: (context, _) => _TripButtons(place: place, store: store),
@@ -57,14 +49,41 @@ class PlaceSheet extends StatelessWidget {
   }
 }
 
-/// "N일째에 담기" 버튼들. 이미 담겼으면 몇째 날인지 보여주고 빼기 버튼.
+/// 사진. 없거나 못 불러오면 그 종류 색의 옅은 바탕에 아이콘.
+class _Photo extends StatelessWidget {
+  const _Photo({required this.place});
+
+  final Place place;
+
+  @override
+  Widget build(BuildContext context) {
+    final fallback = Container(
+      color: place.type.color.withValues(alpha: 0.1),
+      alignment: Alignment.center,
+      child: Icon(place.type.icon, size: 56, color: place.type.color.withValues(alpha: 0.6)),
+    );
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(24),
+      child: AspectRatio(
+        aspectRatio: place.imageUrl.isEmpty ? 3.2 : 16 / 10,
+        child: place.imageUrl.isEmpty
+            ? fallback
+            : Image.network(
+                place.imageUrl,
+                fit: BoxFit.cover,
+                errorBuilder: (_, _, _) => fallback,
+              ),
+      ),
+    );
+  }
+}
+
+/// 어느 날에 담을지 고르는 칸들. 이미 담겼으면 어느 날 몇 번째인지와 빼기 버튼.
 class _TripButtons extends StatelessWidget {
   const _TripButtons({required this.place, required this.store});
 
   final Place place;
   final TripStore store;
-
-  static const _big = Size.fromHeight(52);
 
   @override
   Widget build(BuildContext context) {
@@ -73,44 +92,57 @@ class _TripButtons extends StatelessWidget {
       final n = store.days[inDay].indexWhere((p) => p.id == place.id) + 1;
       return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Container(
-          padding: const EdgeInsets.all(12),
+          padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            color: routeColor.withValues(alpha: 0.1),
-            borderRadius: BorderRadius.circular(12),
+            color: Palette.routeWash,
+            borderRadius: BorderRadius.circular(20),
           ),
-          child: Text('${dayLabel(inDay)} 일정 $n번째로 담겨 있어요',
-              textAlign: TextAlign.center,
-              style: const TextStyle(color: routeColor, fontWeight: FontWeight.bold)),
+          child: Row(children: [
+            NumberBadge(number: n, size: 40),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Text('${store.dayLabel(inDay)}\n$n번째로 가요',
+                  style: const TextStyle(
+                      fontFamily: titleFont, fontSize: 19, color: Palette.route, height: 1.4)),
+            ),
+          ]),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 10),
         OutlinedButton.icon(
-          style: OutlinedButton.styleFrom(minimumSize: _big),
           onPressed: () => store.remove(place.id),
-          icon: const Icon(Icons.remove_circle_outline),
+          icon: const Icon(Icons.close_rounded),
           label: const Text('일정에서 빼기'),
         ),
       ]);
     }
     final days = store.days;
-    // 빈 날이 끝에 있으면 "새 날" 버튼은 필요 없어요.
+    // 빈 날이 끝에 있으면 "새 날" 칸은 필요 없어요.
     final canAddNewDay = days.last.isNotEmpty;
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      for (var i = 0; i < days.length; i++) ...[
-        FilledButton.icon(
-          style: FilledButton.styleFrom(minimumSize: _big, backgroundColor: routeColor),
-          onPressed: () => store.add(place, i),
-          icon: const Icon(Icons.add_location_alt),
-          label: Text('${dayLabel(i)}에 담기'),
-        ),
-        const SizedBox(height: 8),
-      ],
-      if (canAddNewDay)
-        OutlinedButton.icon(
-          style: OutlinedButton.styleFrom(minimumSize: _big),
-          onPressed: () => store.add(place, days.length),
-          icon: const Icon(Icons.add),
-          label: Text('새 날(${dayLabel(days.length)})에 담기'),
-        ),
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const Text('어느 날 갈까요?',
+          style: TextStyle(fontFamily: titleFont, fontSize: 20, color: Palette.ink)),
+      const SizedBox(height: 4),
+      const Text('누르면 그날 일정 맨 끝에 담겨요',
+          style: TextStyle(fontSize: 14, color: Palette.inkSoft)),
+      const SizedBox(height: 12),
+      Wrap(spacing: 10, runSpacing: 10, children: [
+        for (var i = 0; i < days.length; i++)
+          DayTile(store: store, day: i, selected: false, onTap: () => store.add(place, i)),
+        if (canAddNewDay)
+          IntrinsicHeight(
+            child: OutlinedButton(
+              style: OutlinedButton.styleFrom(
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+              ),
+              onPressed: () => store.add(place, days.length),
+              child: const Column(mainAxisSize: MainAxisSize.min, children: [
+                Icon(Icons.add_rounded, size: 26),
+                Text('새 날', style: TextStyle(fontSize: 15)),
+              ]),
+            ),
+          ),
+      ]),
     ]);
   }
 }
@@ -123,15 +155,16 @@ class TypeBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
       decoration: BoxDecoration(
         color: type.color.withValues(alpha: 0.12),
         borderRadius: BorderRadius.circular(20),
       ),
       child: Row(mainAxisSize: MainAxisSize.min, children: [
-        Icon(type.icon, size: 16, color: type.color),
-        const SizedBox(width: 4),
-        Text(type.label, style: TextStyle(color: type.color, fontWeight: FontWeight.w600)),
+        Icon(type.icon, size: 18, color: type.color),
+        const SizedBox(width: 5),
+        Text(type.label,
+            style: TextStyle(color: type.color, fontWeight: FontWeight.w700, fontSize: 15)),
       ]),
     );
   }
@@ -146,9 +179,11 @@ class _InfoRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Icon(icon, size: 20, color: Colors.black54),
-      const SizedBox(width: 6),
-      Expanded(child: Text(text)),
+      Icon(icon, size: 22, color: Palette.inkSoft),
+      const SizedBox(width: 8),
+      Expanded(
+          child: Text(text,
+              style: const TextStyle(fontSize: 17, color: Palette.ink, height: 1.35))),
     ]);
   }
 }
@@ -168,21 +203,30 @@ class SearchResultSheet extends StatelessWidget {
       maxChildSize: 0.9,
       builder: (context, scroll) => Column(children: [
         Padding(
-          padding: const EdgeInsets.only(bottom: 8),
-          child: Text('"$keyword" 검색 결과 ${results.length}곳',
-              style: Theme.of(context).textTheme.titleMedium),
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+          child: Text("'$keyword' 찾아보니 ${results.length}곳 있어요",
+              style: const TextStyle(fontFamily: titleFont, fontSize: 21, color: Palette.ink)),
         ),
         Expanded(
           child: ListView.separated(
             controller: scroll,
             itemCount: results.length,
-            separatorBuilder: (_, _) => const Divider(height: 1),
+            separatorBuilder: (_, _) =>
+                const Divider(height: 1, indent: 76, color: Palette.line),
             itemBuilder: (context, i) {
               final p = results[i];
               return ListTile(
-                leading: Icon(p.type.icon, color: p.type.color, size: 32),
-                title: Text(p.title),
-                subtitle: p.address.isEmpty ? null : Text(p.address),
+                contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
+                leading: CircleAvatar(
+                  radius: 24,
+                  backgroundColor: p.type.color.withValues(alpha: 0.12),
+                  child: Icon(p.type.icon, color: p.type.color, size: 26),
+                ),
+                title: Text(p.title,
+                    style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+                subtitle: p.address.isEmpty
+                    ? null
+                    : Text(p.address, style: const TextStyle(color: Palette.inkSoft)),
                 onTap: () => Navigator.pop(context, p),
               );
             },

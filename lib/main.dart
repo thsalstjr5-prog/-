@@ -4,6 +4,7 @@ import 'package:flutter_naver_map/flutter_naver_map.dart';
 import 'config.dart';
 import 'screens/map_screen.dart';
 import 'services/trip_store.dart';
+import 'theme.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -31,10 +32,11 @@ class MomTravelApp extends StatelessWidget {
     return MaterialApp(
       title: '엄마 여행지도',
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        colorSchemeSeed: const Color(0xFF2B8A3E),
-        useMaterial3: true,
-      ),
+      theme: buildTheme(),
+      // 달력 등을 한국어로.
+      locale: const Locale('ko', 'KR'),
+      supportedLocales: const [Locale('ko', 'KR')],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
       // 어머니가 보시기 편하도록 글씨를 조금 크게.
       builder: (context, child) {
         final mq = MediaQuery.of(context);

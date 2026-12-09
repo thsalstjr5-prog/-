@@ -84,4 +84,22 @@ void main() {
     expect(Trip.fromJson({'days': 'x'}).placeCount, 0);
     expect(Trip.fromJson({}).days.length, 1);
   });
+
+  test('첫날을 정하면 날짜와 요일로, 달이 넘어가도 맞게', () {
+    final t = Trip()
+      ..addDay()
+      ..addDay();
+    expect(t.dayLabel(0), '1일째');
+    t.startDate = DateTime(2026, 12, 31);
+    expect(t.dayLabel(0), '12월 31일 (목)');
+    expect(t.dayLabel(1), '1월 1일 (금)');
+    expect(t.dayShort(2), '2일 (토)');
+  });
+
+  test('첫날도 저장된다', () {
+    final t = Trip()..startDate = DateTime(2027, 3, 5);
+    final back = Trip.fromJson(jsonDecode(jsonEncode(t.toJson())));
+    expect(back.startDate, DateTime(2027, 3, 5));
+    expect(Trip.fromJson(jsonDecode(jsonEncode(Trip().toJson()))).startDate, isNull);
+  });
 }

@@ -32,6 +32,17 @@ class TripStore extends ChangeNotifier {
   int get placeCount => _trip.placeCount;
   int? dayOf(String placeId) => _trip.dayOf(placeId);
 
+  /// 여행 첫날 (정하지 않았으면 null)
+  DateTime? get startDate => _trip.startDate;
+  String dayLabel(int day) => _trip.dayLabel(day);
+  String dayShort(int day) => _trip.dayShort(day);
+  DateTime? dateOf(int day) => _trip.dateOf(day);
+
+  void setStartDate(DateTime? d) {
+    _trip.startDate = d == null ? null : DateTime(d.year, d.month, d.day);
+    _changed();
+  }
+
   /// 지도에 동선을 그릴 날(0부터).
   int get selectedDay => _selectedDay.clamp(0, _trip.days.length - 1);
   List<Place> get selectedPlaces => _trip.days[selectedDay];
@@ -75,8 +86,3 @@ class TripStore extends ChangeNotifier {
     _prefs.setString(_key, jsonEncode(_trip.toJson()));
   }
 }
-
-/// 동선 색(파랑). 맛집 주황·관광지 초록과 헷갈리지 않게.
-const routeColor = Color(0xFF1971C2);
-
-String dayLabel(int day) => '${day + 1}일째';

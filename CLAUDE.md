@@ -14,7 +14,9 @@
 - 장소 데이터: 한국관광공사 `KorService2` (`locationBasedList2`, `searchKeyword2`), contentTypeId 39=음식점, 12=관광지
 - 저장소가 공개라서 API 키는 절대 커밋하지 않는다. `keys.json` (gitignore 됨) 에 넣고 `--dart-define-from-file=keys.json` 으로 빌드
 - 일정 저장: `shared_preferences` 키 `trip_v1` (JSON). 모델 `lib/models/trip.dart`, 저장 `lib/services/trip_store.dart`
-- 동선 색은 파랑(`routeColor`), 날은 "1일째, 2일째" (실제 날짜는 아직 없음)
+- 여행 첫날(`startDate`)을 정하면 "12월 20일 (토)", 안 정하면 "1일째"
+- 디자인: `lib/theme.dart` 의 `Palette` (하늘빛 바탕, 쪽빛 동선, 감빛 맛집, 솔빛 관광지), 제목 글꼴 고운돋움(`assets/fonts`, OFL)
+- 첫 화면에서 뒤로가기를 눌러도 앱이 꺼지지 않음 (`PopScope`)
 - 확인: `flutter analyze`, `flutter test`
 
 ## 빌드

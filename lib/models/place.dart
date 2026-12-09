@@ -1,9 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../theme.dart';
+
 /// 앱에서 다루는 장소 종류. 맛집과 관광지만 보여줘요.
 enum PlaceType {
-  restaurant('39', '맛집', Color(0xFFE8590C), Icons.restaurant),
-  attraction('12', '관광지', Color(0xFF2B8A3E), Icons.landscape);
+  restaurant('39', '맛집', Palette.persimmon, Icons.restaurant),
+  attraction('12', '관광지', Palette.pine, Icons.landscape);
 
   const PlaceType(this.contentTypeId, this.label, this.color, this.icon);
 

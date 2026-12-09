@@ -7,6 +7,7 @@ import 'package:flutter_naver_map/flutter_naver_map.dart';
 import '../models/place.dart';
 import '../services/tour_api.dart';
 import '../services/trip_store.dart';
+import '../theme.dart';
 import '../widgets/place_sheet.dart';
 import 'plan_screen.dart';
 
@@ -159,7 +160,7 @@ class _MapScreenState extends State<MapScreen> {
         position: NLatLng(p.lat, p.lng),
         icon: _numberIcons[i + 1],
         anchor: const NPoint(0.5, 0.5),
-        caption: NOverlayCaption(text: p.title, textSize: 14, color: routeColor, haloColor: Colors.white),
+        caption: NOverlayCaption(text: p.title, textSize: 14, color: Palette.route, haloColor: Colors.white),
         isForceShowIcon: true,
       );
       m.setZIndex(1000 + i);
@@ -170,7 +171,7 @@ class _MapScreenState extends State<MapScreen> {
       overlays.add(NPolylineOverlay(
         id: 'route_line',
         coords: [for (final p in route) NLatLng(p.lat, p.lng)],
-        color: routeColor.withValues(alpha: 0.85),
+        color: Palette.route.withValues(alpha: 0.85),
         width: 5,
         lineCap: NLineCap.round,
         lineJoin: NLineJoin.round,
@@ -313,7 +314,7 @@ class _MapScreenState extends State<MapScreen> {
               // 지도에 기본으로 나오는 가게·건물 이름은 숨기고, 앱의 맛집·관광지만 보여줘요.
               symbolScale: 0,
               // 위 검색창, 아래 일정 막대에 가리지 않게.
-              contentPadding: EdgeInsets.only(top: pad.top + 120, bottom: pad.bottom + 140),
+              contentPadding: EdgeInsets.only(top: pad.top + 124, bottom: pad.bottom + 156),
             ),
             onMapReady: _onMapReady,
             onCameraChange: (reason, animated) {
@@ -329,45 +330,57 @@ class _MapScreenState extends State<MapScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Material(
-                  elevation: 3,
-                  borderRadius: BorderRadius.circular(28),
+                _Floating(
+                  radius: 30,
                   child: TextField(
                     controller: _searchCtrl,
                     textInputAction: TextInputAction.search,
                     onSubmitted: _search,
+                    style: const TextStyle(fontSize: 18),
                     decoration: InputDecoration(
-                      hintText: '지역이나 이름 검색 (예: 경주)',
-                      prefixIcon: const Icon(Icons.search),
-                      suffixIcon: IconButton(
-                        icon: const Icon(Icons.arrow_forward),
-                        onPressed: () => _search(_searchCtrl.text),
+                      hintText: '어디로 가세요? (예: 경주)',
+                      hintStyle: const TextStyle(color: Palette.inkSoft),
+                      prefixIcon: const Padding(
+                        padding: EdgeInsets.only(left: 8),
+                        child: Icon(Icons.search_rounded, color: Palette.route, size: 28),
+                      ),
+                      suffixIcon: Padding(
+                        padding: const EdgeInsets.all(6),
+                        child: IconButton.filled(
+                          tooltip: '찾기',
+                          style: IconButton.styleFrom(backgroundColor: Palette.route),
+                          icon: const Icon(Icons.arrow_forward_rounded),
+                          onPressed: () => _search(_searchCtrl.text),
+                        ),
                       ),
                       border: InputBorder.none,
-                      contentPadding: const EdgeInsets.symmetric(vertical: 16),
+                      contentPadding: const EdgeInsets.symmetric(vertical: 18),
                     ),
                   ),
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: 10),
                 Row(
                   children: [
                     for (final t in PlaceType.values) ...[
-                      FilterChip(
-                        avatar: Icon(t.icon, color: t.color),
-                        label: Text(t.label),
-                        selected: _types.contains(t),
-                        onSelected: (_) => _toggleType(t),
-                        backgroundColor: Colors.white,
-                        selectedColor: t.color.withValues(alpha: 0.18),
+                      _TypeToggle(
+                        type: t,
+                        on: _types.contains(t),
+                        onTap: () => _toggleType(t),
                       ),
                       const SizedBox(width: 8),
                     ],
                     const Spacer(),
                     if (_loading)
-                      const SizedBox(
-                        width: 28,
-                        height: 28,
-                        child: CircularProgressIndicator(strokeWidth: 3),
+                      const _Floating(
+                        radius: 22,
+                        child: Padding(
+                          padding: EdgeInsets.all(10),
+                          child: SizedBox(
+                            width: 24,
+                            height: 24,
+                            child: CircularProgressIndicator(strokeWidth: 3, color: Palette.route),
+                          ),
+                        ),
                       ),
                   ],
                 ),
@@ -376,14 +389,20 @@ class _MapScreenState extends State<MapScreen> {
           ),
           if (_movedSinceLoad && !_loading)
             Positioned(
-              top: pad.top + 130,
+              top: pad.top + 136,
               left: 0,
               right: 0,
               child: Center(
-                child: FilledButton.icon(
-                  onPressed: _loadAroundCamera,
-                  icon: const Icon(Icons.refresh),
-                  label: const Text('이 지역에서 다시 찾기'),
+                child: _Floating(
+                  radius: 24,
+                  child: TextButton.icon(
+                    style: TextButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+                    ),
+                    onPressed: _loadAroundCamera,
+                    icon: const Icon(Icons.refresh_rounded),
+                    label: const Text('여기서 다시 찾기'),
+                  ),
                 ),
               ),
             ),
@@ -397,12 +416,13 @@ class _MapScreenState extends State<MapScreen> {
             Positioned(
               left: 16,
               right: 16,
-              bottom: pad.bottom + 130,
+              bottom: pad.bottom + 170,
               child: Material(
-                color: Colors.black87,
-                borderRadius: BorderRadius.circular(12),
+                color: Palette.ink,
+                borderRadius: BorderRadius.circular(18),
                 child: ListTile(
-                  title: Text(_error!, style: const TextStyle(color: Colors.white)),
+                  title: Text(_error!,
+                      style: const TextStyle(color: Colors.white, fontSize: 16, height: 1.4)),
                   trailing: IconButton(
                     icon: const Icon(Icons.close, color: Colors.white),
                     onPressed: () => setState(() => _error = null),
@@ -411,6 +431,84 @@ class _MapScreenState extends State<MapScreen> {
               ),
             ),
         ],
+      ),
+    );
+  }
+}
+
+/// 지도 위에 떠 있는 흰 판 (검색창, 버튼, 일정 막대 공통)
+class _Floating extends StatelessWidget {
+  const _Floating({required this.child, this.radius = 24});
+
+  final Widget child;
+  final double radius;
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(radius),
+        boxShadow: [
+          BoxShadow(
+            color: Palette.ink.withValues(alpha: 0.14),
+            blurRadius: 16,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Material(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(radius),
+        clipBehavior: Clip.antiAlias,
+        child: child,
+      ),
+    );
+  }
+}
+
+/// 맛집 / 관광지 켜고 끄기. 켜지면 그 색으로 꽉 차요.
+class _TypeToggle extends StatelessWidget {
+  const _TypeToggle({required this.type, required this.on, required this.onTap});
+
+  final PlaceType type;
+  final bool on;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      toggled: on,
+      button: true,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(22),
+          boxShadow: [
+            BoxShadow(color: Palette.ink.withValues(alpha: 0.12), blurRadius: 10, offset: const Offset(0, 3)),
+          ],
+        ),
+        child: Material(
+          color: on ? type.color : Colors.white,
+          borderRadius: BorderRadius.circular(22),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(22),
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                Icon(type.icon, size: 20, color: on ? Colors.white : type.color),
+                const SizedBox(width: 6),
+                Text(type.label,
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                      color: on ? Colors.white : Palette.inkSoft,
+                      decoration: on ? null : TextDecoration.lineThrough,
+                      decorationColor: Palette.inkSoft,
+                    )),
+              ]),
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -427,41 +525,48 @@ class _TripBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final days = store.days;
-    return Material(
-      elevation: 4,
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(16),
+    final empty = store.placeCount == 0;
+    return _Floating(
+      radius: 28,
       child: Padding(
-        padding: const EdgeInsets.all(10),
+        padding: const EdgeInsets.all(12),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          if (store.placeCount > 0)
-            SizedBox(
-              height: 44,
-              child: ListView.separated(
-                scrollDirection: Axis.horizontal,
-                itemCount: days.length,
-                separatorBuilder: (_, _) => const SizedBox(width: 8),
-                itemBuilder: (context, i) => ChoiceChip(
-                  label: Text('${dayLabel(i)} ${days[i].length}곳'),
-                  selected: i == store.selectedDay,
-                  selectedColor: routeColor.withValues(alpha: 0.2),
-                  onSelected: (_) => onDay(i),
+          if (empty)
+            const Padding(
+              padding: EdgeInsets.fromLTRB(4, 2, 4, 10),
+              child: Row(children: [
+                Icon(Icons.touch_app_rounded, color: Palette.route),
+                SizedBox(width: 8),
+                Expanded(
+                  child: Text('가고 싶은 곳의 핀을 눌러 일정에 담아 보세요',
+                      style: TextStyle(fontSize: 15, color: Palette.inkSoft)),
                 ),
-              ),
+              ]),
+            )
+          else ...[
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(children: [
+                for (var i = 0; i < days.length; i++) ...[
+                  if (i > 0) const SizedBox(width: 8),
+                  DayTile(
+                    store: store,
+                    day: i,
+                    compact: true,
+                    selected: i == store.selectedDay,
+                    onTap: () => onDay(i),
+                  ),
+                ],
+              ]),
             ),
-          if (store.placeCount > 0) const SizedBox(height: 8),
+            const SizedBox(height: 10),
+          ],
           SizedBox(
             width: double.infinity,
             child: FilledButton.icon(
-              style: FilledButton.styleFrom(
-                minimumSize: const Size.fromHeight(52),
-                backgroundColor: routeColor,
-              ),
               onPressed: onOpen,
-              icon: const Icon(Icons.format_list_numbered),
-              label: Text(store.placeCount == 0
-                  ? '여행 일정 (핀을 눌러 담아요)'
-                  : '여행 일정 보기 · ${store.placeCount}곳'),
+              icon: const Icon(Icons.route_rounded),
+              label: Text(empty ? '여행 일정' : '여행 일정 보기 (${store.placeCount}곳)'),
             ),
           ),
         ]),
