@@ -18,6 +18,7 @@
 - 디자인: `lib/theme.dart` 의 `Palette` (하늘빛 바탕, 쪽빛 동선, 감빛 맛집, 솔빛 관광지), 제목 글꼴 고운돋움(`assets/fonts`, OFL)
 - 길안내: `lib/services/navigation.dart` (`url_launcher`). 네이버 지도 앱이 없으면 플레이스토어를 열어요. 매니페스트 `<queries>` 에 `nmap` 스킴 등록
 - 다녀온 곳: `shared_preferences` 키 `visited_v1` (일정과 따로 저장), 지도에 자줏빛(`Palette.visited`) 핀
+- 가는 길 여행지: `lib/screens/along_screen.dart`, `lib/services/along_route.dart`. 출발·도착(앱 안 지역 목록 `lib/models/regions.dart` 또는 내 위치)을 잇는 직선 위 25km 이상 간격 점마다 TourAPI 주변 검색(반경 15km, 사진 있는 곳). 실제 도로 경로가 아님
 - 앱 아이콘: 직접 그린 캐릭터(감빛 핀 얼굴). 기존 캐릭터(뽀로로 등)는 저작권 때문에 쓰지 않음
 - 업데이트할 때마다 `pubspec.yaml` 의 `version` 뒤 숫자(+N)를 올린다
 - 첫 화면에서 뒤로가기 한 번으로는 앱이 꺼지지 않음 (`PopScope`). 2초 안에 한 번 더 누르면 닫힘

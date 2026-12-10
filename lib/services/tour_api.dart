@@ -43,13 +43,14 @@ class TourApi {
     required int radius,
     required Set<PlaceType> types,
     int rowsPerType = 100,
+    String arrange = 'E', // 거리순. 'Q' 는 사진 있는 곳만 (수정일순)
   }) async {
     final results = await Future.wait(types.map((t) => _list('locationBasedList2', {
           'mapX': lng.toStringAsFixed(6),
           'mapY': lat.toStringAsFixed(6),
           'radius': radius.clamp(100, 20000).toString(),
           'contentTypeId': t.contentTypeId,
-          'arrange': 'E', // 거리순
+          'arrange': arrange,
           'numOfRows': '$rowsPerType',
         })));
     return results.expand((e) => e).toList();

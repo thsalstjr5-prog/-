@@ -10,6 +10,7 @@ import '../services/tour_api.dart';
 import '../services/trip_store.dart';
 import '../theme.dart';
 import '../widgets/place_sheet.dart';
+import 'along_screen.dart';
 import 'plan_screen.dart';
 
 class MapScreen extends StatefulWidget {
@@ -29,6 +30,9 @@ class _MapScreenState extends State<MapScreen> {
   final _searchFocus = FocusNode();
 
   NaverMapController? _map;
+
+  /// 내 위치 (알아냈을 때만). "가는 길 여행지" 출발지로 써요.
+  NLatLng? _here;
   final Set<PlaceType> _types = {...PlaceType.values};
   final Map<String, Place> _places = {};
   bool _loading = false;
@@ -71,6 +75,7 @@ class _MapScreenState extends State<MapScreen> {
     try {
       here = await tracker.startLocationService().timeout(const Duration(seconds: 8));
     } catch (_) {}
+    _here = here;
     if (here != null) {
       await c.updateCamera(NCameraUpdate.scrollAndZoomTo(target: here, zoom: 13));
     }
@@ -288,7 +293,13 @@ class _MapScreenState extends State<MapScreen> {
       isScrollControlled: true,
       builder: (ctx) => SearchResultSheet(keyword: keyword, results: results),
     );
-    if (picked == null || _map == null) return;
+    if (picked == null) return;
+    await _goTo(picked);
+  }
+
+  /// 고른 장소로 지도를 옮기고, 그 주변도 불러온 뒤 장소 창을 열어요.
+  Future<void> _goTo(Place picked) async {
+    if (_map == null) return;
     _places[picked.id] = picked;
     await _map!.updateCamera(
       NCameraUpdate.scrollAndZoomTo(target: NLatLng(picked.lat, picked.lng), zoom: 14),
@@ -297,6 +308,19 @@ class _MapScreenState extends State<MapScreen> {
     _places[picked.id] = picked;
     await _redraw();
     if (mounted) _showPlace(picked);
+  }
+
+  Future<void> _openAlong() async {
+    final here = _here;
+    final picked = await Navigator.push<Place>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => AlongScreen(
+          here: here == null ? null : Spot('내 위치', here.latitude, here.longitude),
+        ),
+      ),
+    );
+    if (picked != null && mounted) await _goTo(picked);
   }
 
   void _toggleType(PlaceType t) {
@@ -405,15 +429,24 @@ class _MapScreenState extends State<MapScreen> {
                 const SizedBox(height: 10),
                 Row(
                   children: [
-                    for (final t in PlaceType.values) ...[
-                      _TypeToggle(
-                        type: t,
-                        on: _types.contains(t),
-                        onTap: () => _toggleType(t),
+                    Expanded(
+                      child: SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        clipBehavior: Clip.none,
+                        child: Row(children: [
+                          for (final t in PlaceType.values) ...[
+                            _TypeToggle(
+                              type: t,
+                              on: _types.contains(t),
+                              onTap: () => _toggleType(t),
+                            ),
+                            const SizedBox(width: 8),
+                          ],
+                          _AlongChip(onTap: _openAlong),
+                          const SizedBox(width: 8),
+                        ]),
                       ),
-                      const SizedBox(width: 8),
-                    ],
-                    const Spacer(),
+                    ),
                     if (_loading)
                       const _Floating(
                         radius: 22,
@@ -505,6 +538,32 @@ class _Floating extends StatelessWidget {
         borderRadius: BorderRadius.circular(radius),
         clipBehavior: Clip.antiAlias,
         child: child,
+      ),
+    );
+  }
+}
+
+/// "가는 길 여행지" 화면을 여는 버튼.
+class _AlongChip extends StatelessWidget {
+  const _AlongChip({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return _Floating(
+      radius: 22,
+      child: InkWell(
+        onTap: onTap,
+        child: const Padding(
+          padding: EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            Icon(Icons.alt_route_rounded, size: 20, color: Palette.route),
+            SizedBox(width: 6),
+            Text('가는 길 여행지',
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Palette.route)),
+          ]),
+        ),
       ),
     );
   }
