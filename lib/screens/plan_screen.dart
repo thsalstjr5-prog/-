@@ -94,6 +94,7 @@ class _PlanScreenState extends State<PlanScreen> {
             for (var i = 0; i < days.length; i++) ...[
               if (i > 0) const SizedBox(width: 10),
               DayTile(
+                onGray: true,
                 store: store,
                 day: i,
                 selected: i == store.selectedDay,
@@ -144,22 +145,31 @@ class _StartDateBar extends StatelessWidget {
       sub = '눌러서 날짜 바꾸기';
     }
     return Material(
-      color: start == null ? Palette.routeWash : Colors.white,
-      borderRadius: BorderRadius.circular(20),
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(18),
       child: InkWell(
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(18),
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
+          padding: const EdgeInsets.fromLTRB(14, 14, 12, 14),
           child: Row(children: [
-            const Icon(Icons.calendar_month_rounded, color: Palette.route, size: 30),
-            const SizedBox(width: 12),
+            Container(
+              width: 44,
+              height: 44,
+              decoration: BoxDecoration(
+                color: Palette.routeWash,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: const Icon(Icons.calendar_today_rounded, color: Palette.route, size: 22),
+            ),
+            const SizedBox(width: 14),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(title,
                     style: const TextStyle(
-                        fontFamily: titleFont, fontSize: 20, color: Palette.ink, height: 1.3)),
-                Text(sub, style: const TextStyle(fontSize: 14, color: Palette.inkSoft)),
+                        fontWeight: FontWeight.w700, fontSize: 19, color: Palette.ink, height: 1.35)),
+                const SizedBox(height: 2),
+                Text(sub, style: const TextStyle(fontSize: 15, color: Palette.inkSoft)),
               ]),
             ),
             const Icon(Icons.chevron_right_rounded, color: Palette.inkSoft),
@@ -179,7 +189,11 @@ class DayTile extends StatelessWidget {
     required this.selected,
     required this.onTap,
     this.compact = false,
+    this.onGray = false,
   });
+
+  /// 회색 바탕 위에 놓일 때는 흰 칸으로 (흰 바탕 위에서는 옅은 회색 칸)
+  final bool onGray;
 
   final TripStore store;
   final int day;
@@ -197,13 +211,10 @@ class DayTile extends StatelessWidget {
     final soft = selected ? Colors.white.withValues(alpha: 0.85) : Palette.inkSoft;
     final big = compact ? 20.0 : 26.0;
     return Material(
-      color: selected ? Palette.route : Colors.white,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(compact ? 16 : 20),
-        side: BorderSide(color: selected ? Palette.route : Palette.line, width: 1.5),
-      ),
+      color: selected ? Palette.route : (onGray ? Colors.white : Palette.fill),
+      borderRadius: BorderRadius.circular(14),
       child: InkWell(
-        borderRadius: BorderRadius.circular(compact ? 16 : 20),
+        borderRadius: BorderRadius.circular(14),
         onTap: onTap,
         child: Container(
           constraints: BoxConstraints(minWidth: compact ? 64 : 76),
@@ -211,7 +222,7 @@ class DayTile extends StatelessWidget {
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             if (date == null)
               Text('${day + 1}일째',
-                  style: TextStyle(fontFamily: titleFont, fontSize: big * 0.8, color: fg, height: 1.2))
+                  style: TextStyle(fontWeight: FontWeight.w700, fontSize: big * 0.8, color: fg, height: 1.2))
             else
               Text.rich(
                 TextSpan(children: [
@@ -221,7 +232,7 @@ class DayTile extends StatelessWidget {
                     style: TextStyle(fontSize: big * 0.62, color: selected ? null : weekdayColor(date)),
                   ),
                 ]),
-                style: TextStyle(fontFamily: titleFont, color: fg, height: 1.2),
+                style: TextStyle(fontWeight: FontWeight.w700, color: fg, height: 1.2),
               ),
             Text(count == 0 ? '비어 있음' : '$count곳',
                 style: TextStyle(fontSize: compact ? 13 : 14, color: soft)),
@@ -279,7 +290,7 @@ class _DayTimeline extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.only(left: 4, bottom: 12),
           child: Text(store.dayLabel(day),
-              style: const TextStyle(fontFamily: titleFont, fontSize: 26, color: Palette.ink)),
+              style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 26, color: Palette.ink)),
         ),
         if (places.isEmpty)
           _EmptyDay(onTap: () {
@@ -324,8 +335,7 @@ class _EmptyDay extends StatelessWidget {
     return Material(
       color: Colors.white,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(24),
-        side: const BorderSide(color: Palette.line, width: 1.5),
+        borderRadius: BorderRadius.circular(18),
       ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -337,7 +347,7 @@ class _EmptyDay extends StatelessWidget {
             const SizedBox(height: 12),
             const Text('이 날은 아직 비어 있어요',
                 textAlign: TextAlign.center,
-                style: TextStyle(fontFamily: titleFont, fontSize: 21, color: Palette.ink)),
+                style: TextStyle(fontWeight: FontWeight.w700, fontSize: 21, color: Palette.ink)),
             const SizedBox(height: 6),
             const Text('눌러서 지도에서 갈 곳을 골라 보세요',
                 textAlign: TextAlign.center,
@@ -408,9 +418,9 @@ class _Stop extends StatelessWidget {
             padding: const EdgeInsets.only(bottom: 12),
             child: Material(
               color: Colors.white,
-              borderRadius: BorderRadius.circular(20),
+              borderRadius: BorderRadius.circular(18),
               child: InkWell(
-                borderRadius: BorderRadius.circular(20),
+                borderRadius: BorderRadius.circular(18),
                 onTap: onTap,
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(16, 12, 4, 12),
@@ -527,11 +537,12 @@ class _MoveButton extends StatelessWidget {
       onPressed: onPressed,
       iconSize: 30,
       style: IconButton.styleFrom(
-        backgroundColor: Palette.routeWash,
-        foregroundColor: Palette.route,
-        disabledBackgroundColor: Palette.sky,
+        backgroundColor: Palette.fill,
+        foregroundColor: Palette.ink,
+        disabledBackgroundColor: Colors.transparent,
         disabledForegroundColor: Palette.line,
         minimumSize: const Size(48, 48),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ),
       icon: Icon(icon),
     );
@@ -554,16 +565,13 @@ class NumberBadge extends StatelessWidget {
       decoration: BoxDecoration(
         color: Palette.route,
         shape: BoxShape.circle,
-        border: Border.all(color: Colors.white, width: 3),
-        boxShadow: [
-          BoxShadow(color: Palette.route.withValues(alpha: 0.3), blurRadius: 6, offset: const Offset(0, 2)),
-        ],
+        border: Border.all(color: Colors.white, width: 2.5),
       ),
       child: Text(
         '$number',
         textScaler: TextScaler.noScaling,
         style: TextStyle(
-            fontFamily: titleFont, color: Colors.white, fontSize: size * 0.5, height: 1.1),
+            fontWeight: FontWeight.w700, color: Colors.white, fontSize: size * 0.5, height: 1.1),
       ),
     );
   }

@@ -172,14 +172,13 @@ class _AlongScreenState extends State<AlongScreen> {
               padding: const EdgeInsets.all(18),
               decoration: BoxDecoration(
                 color: Colors.white,
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: Palette.line, width: 1.5),
+                borderRadius: BorderRadius.circular(18),
               ),
               child: Text(_error!, style: const TextStyle(fontSize: 17, height: 1.5)),
             ),
           if (groups != null && groups.isNotEmpty) ...[
             Text('${_from!.name} → ${_to!.name} 가는 길',
-                style: const TextStyle(fontFamily: titleFont, fontSize: 22, color: Palette.ink)),
+                style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 22, color: Palette.ink)),
             const SizedBox(height: 4),
             const Text('눌러서 지도에서 보고 일정에 담아 보세요',
                 style: TextStyle(fontSize: 15, color: Palette.inkSoft)),
@@ -211,8 +210,7 @@ class _SpotBox extends StatelessWidget {
     return Material(
       color: Colors.white,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(20),
-        side: const BorderSide(color: Palette.line, width: 1.5),
+        borderRadius: BorderRadius.circular(18),
       ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -227,7 +225,7 @@ class _SpotBox extends StatelessWidget {
             Expanded(
               child: Text(value ?? hint,
                   style: TextStyle(
-                    fontFamily: titleFont,
+                    fontWeight: FontWeight.w700,
                     fontSize: 22,
                     color: value == null ? Palette.inkSoft : Palette.ink,
                   )),
@@ -265,7 +263,7 @@ class _GroupView extends StatelessWidget {
               spacing: 8,
               children: [
                 Text('${group.near} 근처',
-                    style: const TextStyle(fontFamily: titleFont, fontSize: 21, color: Palette.ink)),
+                    style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 21, color: Palette.ink)),
                 Text('출발 후 약 ${group.km}km',
                     style: const TextStyle(fontSize: 15, color: Palette.inkSoft)),
               ],
@@ -275,7 +273,7 @@ class _GroupView extends StatelessWidget {
         const SizedBox(height: 8),
         Material(
           color: Colors.white,
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(18),
           clipBehavior: Clip.antiAlias,
           child: Column(children: [
             for (var i = 0; i < group.places.length; i++) ...[
@@ -363,7 +361,7 @@ class _RegionPickerState extends State<_RegionPicker> {
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Text(widget.title,
-                style: const TextStyle(fontFamily: titleFont, fontSize: 22, color: Palette.ink)),
+                style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 22, color: Palette.ink)),
             const SizedBox(height: 10),
             TextField(
               onChanged: (v) => setState(() => _q = v),

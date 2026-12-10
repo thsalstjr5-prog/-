@@ -15,7 +15,7 @@
 - 저장소가 공개라서 API 키는 절대 커밋하지 않는다. `keys.json` (gitignore 됨) 에 넣고 `--dart-define-from-file=keys.json` 으로 빌드
 - 일정 저장: `shared_preferences` 키 `trip_v1` (JSON). 모델 `lib/models/trip.dart`, 저장 `lib/services/trip_store.dart`
 - 여행 첫날(`startDate`)을 정하면 "12월 20일 (토)", 안 정하면 "1일째"
-- 디자인: `lib/theme.dart` 의 `Palette` (하늘빛 바탕, 쪽빛 동선, 감빛 맛집, 솔빛 관광지), 제목 글꼴 고운돋움(`assets/fonts`, OFL)
+- 디자인: `lib/theme.dart` 의 `Palette`. 바탕은 옅은 회색·흰색, 글자 먹색, 넓게 쓰는 색은 쪽빛(동선·주요 버튼) 하나뿐. 맛집·관광지·다녀온 곳 색은 아이콘·점에만. 테두리·취소선·알약 버튼 쓰지 않기. 글꼴은 프리텐다드(`assets/fonts`, OFL) 한 가지, 굵기로 위계
 - 길안내: `lib/services/navigation.dart` (`url_launcher`). 네이버 지도 앱이 없으면 플레이스토어를 열어요. 매니페스트 `<queries>` 에 `nmap` 스킴 등록
 - 다녀온 곳: `shared_preferences` 키 `visited_v1` (일정과 따로 저장), 지도에 자줏빛(`Palette.visited`) 핀
 - 가는 길 여행지: `lib/screens/along_screen.dart`, `lib/services/along_route.dart`. 출발·도착(앱 안 지역 목록 `lib/models/regions.dart` 또는 내 위치)을 잇는 직선 위 25km 이상 간격 점마다 TourAPI 주변 검색(반경 15km, 사진 있는 곳). 실제 도로 경로가 아님

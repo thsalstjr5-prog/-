@@ -24,12 +24,11 @@ class PlaceSheet extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             _Photo(place: place),
-            const SizedBox(height: 16),
             TypeBadge(type: place.type),
             const SizedBox(height: 8),
             Text(place.title,
                 style: const TextStyle(
-                    fontFamily: titleFont, fontSize: 30, color: Palette.ink, height: 1.25)),
+                    fontWeight: FontWeight.w700, fontSize: 30, color: Palette.ink, height: 1.25)),
             if (place.address.isNotEmpty) ...[
               const SizedBox(height: 10),
               _InfoRow(icon: Icons.place_rounded, text: place.address),
@@ -65,22 +64,20 @@ class _Photo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final fallback = Container(
-      color: place.type.color.withValues(alpha: 0.1),
-      alignment: Alignment.center,
-      child: Icon(place.type.icon, size: 56, color: place.type.color.withValues(alpha: 0.6)),
-    );
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(24),
-      child: AspectRatio(
-        aspectRatio: place.imageUrl.isEmpty ? 3.2 : 16 / 10,
-        child: place.imageUrl.isEmpty
-            ? fallback
-            : Image.network(
-                place.imageUrl,
-                fit: BoxFit.cover,
-                errorBuilder: (_, _, _) => fallback,
-              ),
+    // 사진이 없으면 아무것도 그리지 않아요 (빈 색 판 대신 제목이 바로 보이게).
+    if (place.imageUrl.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(16),
+        child: AspectRatio(
+          aspectRatio: 16 / 10,
+          child: Image.network(
+            place.imageUrl,
+            fit: BoxFit.cover,
+            errorBuilder: (_, _, _) => Container(color: Palette.fill),
+          ),
+        ),
       ),
     );
   }
@@ -159,7 +156,7 @@ class _TripButtons extends StatelessWidget {
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
             color: Palette.routeWash,
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(18),
           ),
           child: Row(children: [
             NumberBadge(number: n, size: 40),
@@ -167,7 +164,7 @@ class _TripButtons extends StatelessWidget {
             Expanded(
               child: Text('${store.dayLabel(inDay)}\n$n번째로 가요',
                   style: const TextStyle(
-                      fontFamily: titleFont, fontSize: 19, color: Palette.route, height: 1.4)),
+                      fontWeight: FontWeight.w700, fontSize: 19, color: Palette.route, height: 1.4)),
             ),
           ]),
         ),
@@ -184,7 +181,7 @@ class _TripButtons extends StatelessWidget {
     final canAddNewDay = days.last.isNotEmpty;
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       const Text('어느 날 갈까요?',
-          style: TextStyle(fontFamily: titleFont, fontSize: 20, color: Palette.ink)),
+          style: TextStyle(fontWeight: FontWeight.w700, fontSize: 20, color: Palette.ink)),
       const SizedBox(height: 4),
       const Text('누르면 그날 일정 맨 끝에 담겨요',
           style: TextStyle(fontSize: 14, color: Palette.inkSoft)),
@@ -196,7 +193,7 @@ class _TripButtons extends StatelessWidget {
           IntrinsicHeight(
             child: OutlinedButton(
               style: OutlinedButton.styleFrom(
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
                 padding: const EdgeInsets.symmetric(horizontal: 16),
               ),
               onPressed: () => store.add(place, days.length),
@@ -218,19 +215,12 @@ class TypeBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-      decoration: BoxDecoration(
-        color: type.color.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Row(mainAxisSize: MainAxisSize.min, children: [
-        Icon(type.icon, size: 18, color: type.color),
-        const SizedBox(width: 5),
-        Text(type.label,
-            style: TextStyle(color: type.color, fontWeight: FontWeight.w700, fontSize: 15)),
-      ]),
-    );
+    return Row(mainAxisSize: MainAxisSize.min, children: [
+      Icon(type.icon, size: 18, color: type.color),
+      const SizedBox(width: 5),
+      Text(type.label,
+          style: TextStyle(color: type.color, fontWeight: FontWeight.w600, fontSize: 15)),
+    ]);
   }
 }
 
@@ -269,7 +259,7 @@ class SearchResultSheet extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
           child: Text("'$keyword' 찾아보니 ${results.length}곳 있어요",
-              style: const TextStyle(fontFamily: titleFont, fontSize: 21, color: Palette.ink)),
+              style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 21, color: Palette.ink)),
         ),
         Expanded(
           child: ListView.separated(

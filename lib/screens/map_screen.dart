@@ -395,7 +395,7 @@ class _MapScreenState extends State<MapScreen> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 _Floating(
-                  radius: 30,
+                  radius: 18,
                   child: TextField(
                     controller: _searchCtrl,
                     focusNode: _searchFocus,
@@ -524,9 +524,9 @@ class _Floating extends StatelessWidget {
         borderRadius: BorderRadius.circular(radius),
         boxShadow: [
           BoxShadow(
-            color: Palette.ink.withValues(alpha: 0.14),
-            blurRadius: 16,
-            offset: const Offset(0, 4),
+            color: Palette.ink.withValues(alpha: 0.10),
+            blurRadius: 20,
+            offset: const Offset(0, 2),
           ),
         ],
       ),
@@ -558,7 +558,7 @@ class _AlongChip extends StatelessWidget {
             Icon(Icons.alt_route_rounded, size: 20, color: Palette.route),
             SizedBox(width: 6),
             Text('가는 길 여행지',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Palette.route)),
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: Palette.ink)),
           ]),
         ),
       ),
@@ -583,27 +583,26 @@ class _TypeToggle extends StatelessWidget {
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(22),
           boxShadow: [
-            BoxShadow(color: Palette.ink.withValues(alpha: 0.12), blurRadius: 10, offset: const Offset(0, 3)),
+            BoxShadow(color: Palette.ink.withValues(alpha: 0.08), blurRadius: 12, offset: const Offset(0, 2)),
           ],
         ),
         child: Material(
-          color: on ? type.color : Colors.white,
+          color: on ? Colors.white : Colors.white.withValues(alpha: 0.75),
           borderRadius: BorderRadius.circular(22),
           child: InkWell(
             borderRadius: BorderRadius.circular(22),
             onTap: onTap,
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+              padding: const EdgeInsets.fromLTRB(12, 10, 16, 10),
               child: Row(mainAxisSize: MainAxisSize.min, children: [
-                Icon(type.icon, size: 20, color: on ? Colors.white : type.color),
+                Icon(on ? Icons.check_circle_rounded : Icons.circle_outlined,
+                    size: 20, color: on ? type.color : Palette.inkSoft.withValues(alpha: 0.6)),
                 const SizedBox(width: 6),
                 Text(type.label,
                     style: TextStyle(
                       fontSize: 16,
-                      fontWeight: FontWeight.w700,
-                      color: on ? Colors.white : Palette.inkSoft,
-                      decoration: on ? null : TextDecoration.lineThrough,
-                      decorationColor: Palette.inkSoft,
+                      fontWeight: on ? FontWeight.w700 : FontWeight.w500,
+                      color: on ? Palette.ink : Palette.inkSoft,
                     )),
               ]),
             ),
@@ -627,7 +626,7 @@ class _TripBar extends StatelessWidget {
     final days = store.days;
     final empty = store.placeCount == 0;
     return _Floating(
-      radius: 28,
+      radius: 22,
       child: Padding(
         padding: const EdgeInsets.all(12),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -635,11 +634,9 @@ class _TripBar extends StatelessWidget {
             const Padding(
               padding: EdgeInsets.fromLTRB(4, 2, 4, 10),
               child: Row(children: [
-                Icon(Icons.touch_app_rounded, color: Palette.route),
-                SizedBox(width: 8),
                 Expanded(
                   child: Text('가고 싶은 곳의 핀을 눌러 일정에 담아 보세요',
-                      style: TextStyle(fontSize: 15, color: Palette.inkSoft)),
+                      style: TextStyle(fontSize: 16, color: Palette.inkSoft)),
                 ),
               ]),
             )

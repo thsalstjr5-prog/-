@@ -1,39 +1,39 @@
 import 'package:material_ui/material_ui.dart';
 
-/// 맑은 날 여행 색. 맛집(감빛)·관광지(솔빛)·동선(쪽빛)은 지도와 목록에서 똑같이 써요.
+/// 색은 적게: 바탕은 회색과 흰색, 글자는 먹색.
+/// 쪽빛(동선·주요 버튼) 하나만 넓게 쓰고, 맛집·관광지·다녀온 곳 색은 작은 점과 아이콘에만.
 class Palette {
-  /// 바탕: 아주 옅은 하늘빛
-  static const sky = Color(0xFFF3F7FB);
+  /// 화면 바탕: 아주 옅은 회색
+  static const sky = Color(0xFFF4F5F7);
 
-  /// 글자: 먹색
-  static const ink = Color(0xFF1F2A37);
-  static const inkSoft = Color(0xFF5B6878);
+  /// 글자: 먹색 / 보조 글자
+  static const ink = Color(0xFF191F28);
+  static const inkSoft = Color(0xFF6B7684);
 
-  /// 동선·주요 버튼: 쪽빛
-  static const route = Color(0xFF2F4BA8);
+  /// 동선·주요 버튼
+  static const route = Color(0xFF2F5BD3);
+  static const routeWash = Color(0xFFEBF0FC);
 
-  /// 쪽빛을 아주 옅게 깐 면
-  static const routeWash = Color(0xFFE5EBFA);
+  /// 맛집 / 관광지
+  static const persimmon = Color(0xFFEB6A3A);
+  static const pine = Color(0xFF1E9466);
 
-  /// 맛집: 감빛 / 관광지: 솔빛
-  static const persimmon = Color(0xFFE8741A);
-  static const pine = Color(0xFF2E7D4F);
+  /// 다녀온 곳
+  static const visited = Color(0xFF7B5CC4);
+  static const visitedWash = Color(0xFFF1EDFA);
 
-  /// 다녀온 곳: 자줏빛
-  static const visited = Color(0xFF8A4FB0);
-  static const visitedWash = Color(0xFFF3EAF8);
-
-  static const line = Color(0xFFD9E1EA);
+  /// 보조 버튼 바탕, 선
+  static const fill = Color(0xFFF2F4F6);
+  static const line = Color(0xFFE8EBEE);
 }
 
 /// 하위 호환: 동선 색
 const routeColor = Palette.route;
 
-/// 제목용 글꼴 (고운돋움). 본문은 폰 기본 글꼴.
-const titleFont = 'GowunDodum';
+/// 앱 글꼴: 프리텐다드 (OFL, assets/fonts)
+const appFont = 'Pretendard';
 
-/// [bodyFont] 는 화면 이미지 만들 때만 써요. 앱에서는 폰 기본 글꼴.
-ThemeData buildTheme({String? bodyFont}) {
+ThemeData buildTheme({String bodyFont = appFont}) {
   final scheme = ColorScheme.fromSeed(
     seedColor: Palette.route,
     primary: Palette.route,
@@ -41,32 +41,36 @@ ThemeData buildTheme({String? bodyFont}) {
     onSurface: Palette.ink,
   );
   final base = ThemeData(colorScheme: scheme, useMaterial3: true, fontFamily: bodyFont);
-  final pill = RoundedRectangleBorder(borderRadius: BorderRadius.circular(18));
-  final btnText = base.textTheme.labelLarge!.copyWith(fontSize: 17, fontWeight: FontWeight.w700);
+  final shape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(14));
+  final btnText = base.textTheme.labelLarge!.copyWith(fontSize: 17, fontWeight: FontWeight.w600);
   return base.copyWith(
     scaffoldBackgroundColor: Palette.sky,
     textTheme: base.textTheme.apply(bodyColor: Palette.ink, displayColor: Palette.ink),
-    appBarTheme: const AppBarTheme(
+    appBarTheme: AppBarTheme(
       backgroundColor: Palette.sky,
       surfaceTintColor: Colors.transparent,
       foregroundColor: Palette.ink,
-      titleTextStyle: TextStyle(fontFamily: titleFont, fontSize: 24, color: Palette.ink),
+      centerTitle: false,
+      titleTextStyle: base.textTheme.titleLarge!
+          .copyWith(fontSize: 21, fontWeight: FontWeight.w700, color: Palette.ink),
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
         minimumSize: const Size(64, 56),
-        shape: pill,
+        shape: shape,
         textStyle: btnText,
+        elevation: 0,
       ),
     ),
+    // 보조 버튼: 테두리 없이 옅은 회색 바탕
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
         minimumSize: const Size(64, 56),
-        shape: pill,
+        shape: shape,
         textStyle: btnText,
-        foregroundColor: Palette.route,
-        side: const BorderSide(color: Palette.line, width: 1.5),
-        backgroundColor: Colors.white,
+        foregroundColor: Palette.ink,
+        backgroundColor: Palette.fill,
+        side: BorderSide.none,
       ),
     ),
     textButtonTheme: TextButtonThemeData(
@@ -76,26 +80,34 @@ ThemeData buildTheme({String? bodyFont}) {
       backgroundColor: Colors.white,
       surfaceTintColor: Colors.transparent,
       showDragHandle: true,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
+      dragHandleColor: Palette.line,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
     ),
     snackBarTheme: SnackBarThemeData(
       behavior: SnackBarBehavior.floating,
       backgroundColor: Palette.ink,
-      contentTextStyle: const TextStyle(fontSize: 16, color: Colors.white, height: 1.4),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      contentTextStyle: TextStyle(fontFamily: bodyFont, fontSize: 16, color: Colors.white, height: 1.45),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
     ),
     datePickerTheme: DatePickerThemeData(
       backgroundColor: Colors.white,
       surfaceTintColor: Colors.transparent,
-      headerBackgroundColor: Palette.routeWash,
-      headerForegroundColor: Palette.route,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+      headerBackgroundColor: Colors.white,
+      headerForegroundColor: Palette.ink,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
       todayBorder: const BorderSide(color: Palette.route, width: 1.5),
     ),
     dialogTheme: DialogThemeData(
       backgroundColor: Colors.white,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-      contentTextStyle: const TextStyle(fontSize: 18, color: Palette.ink, height: 1.5),
+      surfaceTintColor: Colors.transparent,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      titleTextStyle: TextStyle(
+          fontFamily: bodyFont, fontSize: 20, fontWeight: FontWeight.w700, color: Palette.ink),
+      contentTextStyle: TextStyle(fontFamily: bodyFont, fontSize: 17, color: Palette.ink, height: 1.5),
     ),
+    checkboxTheme: CheckboxThemeData(
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+    ),
+    dividerTheme: const DividerThemeData(color: Palette.line, thickness: 1, space: 1),
   );
 }
