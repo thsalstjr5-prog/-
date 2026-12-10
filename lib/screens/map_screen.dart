@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_naver_map/flutter_naver_map.dart';
 
 import '../models/place.dart';
+import '../services/back_guard.dart';
 import '../services/tour_api.dart';
 import '../services/trip_store.dart';
 import '../theme.dart';
@@ -332,29 +333,25 @@ class _MapScreenState extends State<MapScreen> {
 
   /// 뒤로가기를 실수로 한 번 눌러서 앱이 꺼지지 않게 해요.
   /// 열린 키보드나 안내 문구를 먼저 닫고, 그다음엔 2초 안에 한 번 더 눌러야 앱이 닫혀요.
-  DateTime? _lastBack;
+  final _backGuard = BackGuard();
 
   void _onBack() {
-    if (FocusManager.instance.primaryFocus?.hasPrimaryFocus ?? false) {
-      FocusManager.instance.primaryFocus!.unfocus();
-      return;
+    switch (_backGuard.onBack(keyboardOpen: _searchFocus.hasFocus, messageShown: _error != null)) {
+      case BackAction.closeKeyboard:
+        _searchFocus.unfocus();
+      case BackAction.closeMessage:
+        setState(() => _error = null);
+      case BackAction.exit:
+        ScaffoldMessenger.of(context).hideCurrentSnackBar();
+        SystemNavigator.pop();
+      case BackAction.warn:
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(const SnackBar(
+            content: Text('한 번 더 누르면 앱이 닫혀요.'),
+            duration: Duration(seconds: 2),
+          ));
     }
-    if (_error != null) {
-      setState(() => _error = null);
-      return;
-    }
-    final now = DateTime.now();
-    if (_lastBack != null && now.difference(_lastBack!) < const Duration(seconds: 2)) {
-      SystemNavigator.pop();
-      return;
-    }
-    _lastBack = now;
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(const SnackBar(
-        content: Text('한 번 더 누르면 앱이 닫혀요.'),
-        duration: Duration(seconds: 2),
-      ));
   }
 
   @override
