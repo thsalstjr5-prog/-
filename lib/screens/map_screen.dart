@@ -25,6 +25,7 @@ class _MapScreenState extends State<MapScreen> {
 
   final _api = TourApi();
   final _searchCtrl = TextEditingController();
+  final _searchFocus = FocusNode();
 
   NaverMapController? _map;
   final Set<PlaceType> _types = {...PlaceType.values};
@@ -51,6 +52,7 @@ class _MapScreenState extends State<MapScreen> {
   void dispose() {
     _trip.removeListener(_onTripChanged);
     _searchCtrl.dispose();
+    _searchFocus.dispose();
     super.dispose();
   }
 
@@ -218,11 +220,24 @@ class _MapScreenState extends State<MapScreen> {
   }
 
   Future<void> _openPlan() async {
-    final picked = await Navigator.push<Place>(
+    final result = await Navigator.push<Object>(
       context,
       MaterialPageRoute(builder: (_) => PlanScreen(store: _trip)),
     );
     if (!mounted) return;
+    if (result == PlanScreen.findPlaces) {
+      // 빈 날을 눌렀으면: 그 날을 고른 채로 지도에서 찾게 도와줘요.
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(
+          content: Text('${_trip.dayLabel(_trip.selectedDay)}에 갈 곳을 찾아보세요.\n'
+              '위에 지역 이름을 쓰거나, 지도의 핀을 눌러 담으면 돼요.'),
+          duration: const Duration(seconds: 5),
+        ));
+      _searchFocus.requestFocus();
+      return;
+    }
+    final picked = result is Place ? result : null;
     if (picked == null) {
       await _showDay(_trip.selectedDay);
       return;
@@ -353,6 +368,7 @@ class _MapScreenState extends State<MapScreen> {
                   radius: 30,
                   child: TextField(
                     controller: _searchCtrl,
+                    focusNode: _searchFocus,
                     textInputAction: TextInputAction.search,
                     onSubmitted: _search,
                     style: const TextStyle(fontSize: 18),

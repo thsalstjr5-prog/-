@@ -47,4 +47,35 @@ void main() {
     expect(find.text('12월 19일 (토)부터 1박 2일'), findsOneWidget);
     expect(find.text('12월 19일 (토)'), findsOneWidget);
   });
+
+  testWidgets('빈 날 칸을 누르면 그 날을 고른 채 지도로 돌아간다', (tester) async {
+    tester.view.physicalSize = const Size(412 * 3, 915 * 3);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    SharedPreferences.setMockInitialValues({});
+    final store = await TripStore.load();
+    store.add(_p('1', '불국사'), 0);
+    store.addDay();
+    store.selectDay(0);
+
+    Object? result;
+    await tester.pumpWidget(MaterialApp(
+      home: Builder(
+        builder: (context) => TextButton(
+          onPressed: () async => result = await Navigator.push<Object>(
+              context, MaterialPageRoute(builder: (_) => PlanScreen(store: store))),
+          child: const Text('열기'),
+        ),
+      ),
+    ));
+    await tester.tap(find.text('열기'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('2일째').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('이 날은 아직 비어 있어요'));
+    await tester.pumpAndSettle();
+
+    expect(result, PlanScreen.findPlaces);
+    expect(store.selectedDay, 1);
+  });
 }

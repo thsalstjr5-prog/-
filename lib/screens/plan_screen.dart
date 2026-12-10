@@ -11,6 +11,9 @@ import '../theme.dart';
 class PlanScreen extends StatefulWidget {
   const PlanScreen({super.key, required this.store});
 
+  /// 빈 날 칸을 눌렀을 때 돌려주는 값: 지도로 돌아가 담을 곳을 찾아요.
+  static const findPlaces = 'findPlaces';
+
   final TripStore store;
 
   @override
@@ -278,7 +281,11 @@ class _DayTimeline extends StatelessWidget {
           child: Text(store.dayLabel(day),
               style: const TextStyle(fontFamily: titleFont, fontSize: 26, color: Palette.ink)),
         ),
-        if (places.isEmpty) const _EmptyDay(),
+        if (places.isEmpty)
+          _EmptyDay(onTap: () {
+            store.selectDay(day);
+            Navigator.pop(context, PlanScreen.findPlaces);
+          }),
         for (var i = 0; i < places.length; i++)
           _Stop(
             number: i + 1,
@@ -308,27 +315,42 @@ class _DayTimeline extends StatelessWidget {
 }
 
 class _EmptyDay extends StatelessWidget {
-  const _EmptyDay();
+  const _EmptyDay({required this.onTap});
+
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: 36, horizontal: 20),
-      decoration: BoxDecoration(
-        color: Colors.white,
+    return Material(
+      color: Colors.white,
+      shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: Palette.line, width: 1.5),
+        side: const BorderSide(color: Palette.line, width: 1.5),
       ),
-      child: const Column(children: [
-        Icon(Icons.add_location_alt_rounded, size: 48, color: Palette.route),
-        SizedBox(height: 12),
-        Text('이 날은 아직 비어 있어요',
-            style: TextStyle(fontFamily: titleFont, fontSize: 21, color: Palette.ink)),
-        SizedBox(height: 6),
-        Text('지도에서 가고 싶은 곳을 눌러\n이 날에 담아 보세요',
-            textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 16, color: Palette.inkSoft, height: 1.5)),
-      ]),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 32, 20, 24),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            const Icon(Icons.add_location_alt_rounded, size: 48, color: Palette.route),
+            const SizedBox(height: 12),
+            const Text('이 날은 아직 비어 있어요',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontFamily: titleFont, fontSize: 21, color: Palette.ink)),
+            const SizedBox(height: 6),
+            const Text('눌러서 지도에서 갈 곳을 골라 보세요',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 16, color: Palette.inkSoft, height: 1.5)),
+            const SizedBox(height: 20),
+            FilledButton.icon(
+              onPressed: onTap,
+              icon: const Icon(Icons.add_rounded),
+              label: const Text('갈 곳 담으러 가기'),
+            ),
+          ]),
+        ),
+      ),
     );
   }
 }
