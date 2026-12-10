@@ -20,7 +20,7 @@
 - 다녀온 곳: `shared_preferences` 키 `visited_v1` (일정과 따로 저장), 지도에 자줏빛(`Palette.visited`) 핀
 - 앱 아이콘: 직접 그린 캐릭터(감빛 핀 얼굴). 기존 캐릭터(뽀로로 등)는 저작권 때문에 쓰지 않음
 - 업데이트할 때마다 `pubspec.yaml` 의 `version` 뒤 숫자(+N)를 올린다
-- 첫 화면에서 뒤로가기를 눌러도 앱이 꺼지지 않음 (`PopScope`)
+- 첫 화면에서 뒤로가기 한 번으로는 앱이 꺼지지 않음 (`PopScope`). 2초 안에 한 번 더 누르면 닫힘
 - 확인: `flutter analyze`, `flutter test`
 
 ## 빌드

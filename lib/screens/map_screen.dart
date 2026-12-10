@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_naver_map/flutter_naver_map.dart';
 
@@ -305,8 +306,10 @@ class _MapScreenState extends State<MapScreen> {
     _loadAroundCamera();
   }
 
-  /// 첫 화면에서 뒤로가기를 눌러도 앱이 꺼지지 않게 해요.
-  /// 열린 키보드나 안내 문구만 닫고, 그 외에는 홈 버튼을 쓰라고 알려줘요.
+  /// 뒤로가기를 실수로 한 번 눌러서 앱이 꺼지지 않게 해요.
+  /// 열린 키보드나 안내 문구를 먼저 닫고, 그다음엔 2초 안에 한 번 더 눌러야 앱이 닫혀요.
+  DateTime? _lastBack;
+
   void _onBack() {
     if (FocusManager.instance.primaryFocus?.hasPrimaryFocus ?? false) {
       FocusManager.instance.primaryFocus!.unfocus();
@@ -316,11 +319,17 @@ class _MapScreenState extends State<MapScreen> {
       setState(() => _error = null);
       return;
     }
+    final now = DateTime.now();
+    if (_lastBack != null && now.difference(_lastBack!) < const Duration(seconds: 2)) {
+      SystemNavigator.pop();
+      return;
+    }
+    _lastBack = now;
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(const SnackBar(
-        content: Text('여기가 첫 화면이에요.\n앱을 닫으려면 홈 버튼을 눌러 주세요.'),
-        duration: Duration(seconds: 3),
+        content: Text('한 번 더 누르면 앱이 닫혀요.'),
+        duration: Duration(seconds: 2),
       ));
   }
 
